@@ -1,0 +1,4 @@
+.footer { background: var(--footer-bg); color: #9ca3af; text-align: center; padding: 40px 24px 32px; margin-top: auto; }
+.name { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+.desc { font-size: 13px; margin-bottom: 16px; opacity: 0.75; }
+.copy { font-size: 12px; opacity: 0.4; }
