@@ -11,12 +11,12 @@ export default function TierSection({ tier, chapters, reviewCard, onCardClick })
       </div>
       <div className={styles.grid}>
         {chapters.map((ch, i) => (
-          <div key={ch.id} className={styles.cardWrap} style={{ animationDelay: `${i * 55}ms` }}>
+          <div key={ch.id} id={`ch-${ch.id}`} className={styles.cardWrap} style={{ animationDelay: `${i * 55}ms` }}>
             <ChapterCard chapter={ch} onClick={onCardClick} />
           </div>
         ))}
         {reviewCard && (
-          <div className={styles.cardWrap} style={{ animationDelay: `${chapters.length * 55}ms` }}>
+          <div id={`ch-${reviewCard.id}`} className={styles.cardWrap} style={{ animationDelay: `${chapters.length * 55}ms` }}>
             <ChapterCard chapter={reviewCard} onClick={onCardClick} />
           </div>
         )}

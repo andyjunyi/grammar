@@ -15,6 +15,23 @@ function findChapter(id) {
   return null
 }
 
+const CH04_MODALS = [
+  "needn't have", "can't have", "couldn't have", "shouldn't have", "wouldn't have", "mightn't have",
+  "must have", "may have", "might have", "would have", "could have", "should have", "will have",
+  "will be able to", "be able to",
+  "had better not", "had better",
+  "would rather",
+  "may well",
+  "are used to", "were used to", "am used to", "is used to", "used to",
+  "ought not to", "ought to",
+  "must not",
+  "don't have to", "doesn't have to", "didn't have to",
+  "cannot", "can't", "couldn't", "wouldn't", "shouldn't", "mustn't", "won't", "mightn't",
+  "haven't", "hasn't", "hadn't", "don't", "doesn't", "didn't", "needn't", "daren't",
+  "must", "can", "could", "will", "would", "shall", "should", "may", "might", "need", "dare",
+  "does", "did", "do", "has", "had", "have",
+]
+
 function highlightText(text, ex, chapterId) {
   const lines = text.split('\n')
   const result = []
@@ -24,8 +41,11 @@ function highlightText(text, ex, chapterId) {
 
     let segments = [{ text: line, type: 'plain' }]
 
-    if (ex.highlightPhrases && ex.highlightPhrases.length > 0) {
-      for (const phrase of ex.highlightPhrases) {
+    const autoPhrases = parseInt(chapterId) === 4 ? CH04_MODALS : []
+    const allPhrases = [...(ex.highlightPhrases || []), ...autoPhrases]
+
+    if (allPhrases.length > 0) {
+      for (const phrase of allPhrases) {
         const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
         const pattern = new RegExp(`(${escaped})`, 'gi')
         segments = segments.flatMap(seg => {
@@ -51,6 +71,30 @@ function highlightText(text, ex, chapterId) {
       })
     }
 
+    if (ex.highlightObject && ex.highlightObject.length > 0) {
+      const escaped = ex.highlightObject.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      const pattern = new RegExp(`(${escaped.join('|')})`, 'gi')
+      segments = segments.flatMap(seg => {
+        if (seg.type !== 'plain') return [seg]
+        return seg.text.split(pattern).map(part => ({
+          text: part,
+          type: ex.highlightObject.some(w => w.toLowerCase() === part.toLowerCase()) ? 'object' : 'plain',
+        }))
+      })
+    }
+
+    if (ex.highlightBlue && ex.highlightBlue.length > 0) {
+      const escaped = ex.highlightBlue.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      const pattern = new RegExp(`(${escaped.join('|')})`, 'gi')
+      segments = segments.flatMap(seg => {
+        if (seg.type !== 'plain') return [seg]
+        return seg.text.split(pattern).map(part => ({
+          text: part,
+          type: ex.highlightBlue.some(w => w.toLowerCase() === part.toLowerCase()) ? 'blue' : 'plain',
+        }))
+      })
+    }
+
     if (ex.highlight && ex.highlight.length > 0) {
       const escaped = ex.highlight.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
       const pattern = new RegExp(`\\b(${escaped.join('|')})\\b`, 'gi')
@@ -63,10 +107,25 @@ function highlightText(text, ex, chapterId) {
       })
     }
 
+    if (ex.highlightVerb && ex.highlightVerb.length > 0) {
+      const escaped = ex.highlightVerb.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      const pattern = new RegExp(`\\b(${escaped.join('|')})\\b`, 'gi')
+      segments = segments.flatMap(seg => {
+        if (seg.type !== 'plain') return [seg]
+        return seg.text.split(pattern).map(part => ({
+          text: part,
+          type: ex.highlightVerb.some(w => w.toLowerCase() === part.toLowerCase()) ? 'verbGreen' : 'plain',
+        }))
+      })
+    }
+
     segments.forEach((seg, i) => {
       if (!seg.text) return
       if (seg.type === 'subject') result.push(<span key={`${lineIdx}-${i}-s`} className={styles.highlightSubject}>{seg.text}</span>)
-      else if (seg.type === 'verb') result.push(<span key={`${lineIdx}-${i}-v`} className={parseInt(chapterId) === 13 ? styles.highlightAdj : parseInt(chapterId) === 8 ? styles.highlightRed : styles.highlightVerb}>{seg.text}</span>)
+      else if (seg.type === 'object') result.push(<span key={`${lineIdx}-${i}-o`} className={styles.highlightSubject}>{seg.text}</span>)
+      else if (seg.type === 'blue') result.push(<span key={`${lineIdx}-${i}-b`} className={styles.highlightBlue}>{seg.text}</span>)
+      else if (seg.type === 'verbGreen') result.push(seg.text)
+      else if (seg.type === 'verb') result.push(<span key={`${lineIdx}-${i}-v`} className={parseInt(chapterId) === 13 ? styles.highlightAdj : (parseInt(chapterId) === 8 || parseInt(chapterId) === 3 || parseInt(chapterId) === 4 || parseInt(chapterId) === 6 || parseInt(chapterId) === 7) ? styles.highlightRed : parseInt(chapterId) === 15 ? styles.highlightPrep : styles.highlightVerb}>{seg.text}</span>)
       else result.push(seg.text)
     })
   })
@@ -76,7 +135,9 @@ function highlightText(text, ex, chapterId) {
 
 function ExampleCard({ ex, chapterId }) {
   const parts = ex.en.split(' → ')
-  const enContent = parts.length === 2
+  const enContent = ex.enHtml
+    ? <span dangerouslySetInnerHTML={{ __html: ex.en }} />
+    : parts.length === 2
     ? (
       <>
         <span>{highlightText(parts[0], ex, chapterId)}</span>
@@ -84,11 +145,17 @@ function ExampleCard({ ex, chapterId }) {
       </>
     )
     : highlightText(ex.en, ex, chapterId)
+  const zhContent = ex.highlightZhPhrases
+    ? highlightText(ex.zh, { highlightPhrases: ex.highlightZhPhrases }, chapterId)
+    : null
   return (
     <div className={styles.exCard}>
       <div className={styles.exEn}>{enContent}</div>
-      <div className={styles.exZh} dangerouslySetInnerHTML={{ __html: ex.zh }} />
-      {ex.note && <div className={styles.exNote}>📌 {ex.note}</div>}
+      {zhContent
+        ? <div className={styles.exZh}>{zhContent}</div>
+        : <div className={styles.exZh} dangerouslySetInnerHTML={{ __html: ex.zh }} />
+      }
+      {ex.note && <div className={styles.exNote} dangerouslySetInnerHTML={{ __html: '📌 ' + ex.note }} />}
     </div>
   )
 }
@@ -203,37 +270,28 @@ function SectionBlock({ section, accent, isActive, chapterId }) {
         const formulaLines = section.formula.split('\n')
         const examples = section.examples || []
         const hasFormulaIndex = examples.some(ex => ex.formulaIndex !== undefined)
-        if (hasFormulaIndex) {
-          return (
-            <div className={styles.formulaPairs}>
-              <div className={styles.formulaPairsLabel} style={{ color: accent }}>📐 公式</div>
-              {formulaLines.map((line, i) => (
-                <div key={i} className={styles.formulaPair}>
-                  <div className={styles.formulaPairLine} style={{ color: accent, background: accent + '0d' }}>{line}</div>
-                  {examples.filter(ex => ex.formulaIndex === i).map((ex, j) => (
-                    <ExampleCard key={j} ex={ex} chapterId={chapterId} />
-                  ))}
-                </div>
-              ))}
-              {examples.filter(ex => ex.formulaIndex === undefined).map((ex, i) => (
-                <ExampleCard key={`extra-${i}`} ex={ex} chapterId={chapterId} />
-              ))}
-            </div>
-          )
-        }
-        const extraExamples = examples.slice(formulaLines.length)
         return (
           <div className={styles.formulaPairs}>
             <div className={styles.formulaPairsLabel} style={{ color: accent }}>📐 公式</div>
             {formulaLines.map((line, i) => (
               <div key={i} className={styles.formulaPair}>
-                <div className={styles.formulaPairLine} style={{ color: accent, background: accent + '0d' }}>{line}</div>
-                {examples[i] && <ExampleCard ex={examples[i]} chapterId={chapterId} />}
+                <div className={styles.formulaPairLine} style={{ color: accent, background: accent + '0d' }} dangerouslySetInnerHTML={{ __html: line }} />
+                {hasFormulaIndex
+                  ? examples.filter(ex => ex.formulaIndex === i).map((ex, j) => (
+                      <ExampleCard key={j} ex={ex} chapterId={chapterId} />
+                    ))
+                  : examples[i] && <ExampleCard ex={examples[i]} chapterId={chapterId} />
+                }
               </div>
             ))}
-            {extraExamples.length > 0 && extraExamples.map((ex, i) => (
-              <ExampleCard key={`extra-${i}`} ex={ex} chapterId={chapterId} />
-            ))}
+            {hasFormulaIndex
+              ? examples.filter(ex => ex.formulaIndex === undefined).map((ex, i) => (
+                  <ExampleCard key={`extra-${i}`} ex={ex} chapterId={chapterId} />
+                ))
+              : examples.slice(formulaLines.length).map((ex, i) => (
+                  <ExampleCard key={`extra-${i}`} ex={ex} chapterId={chapterId} />
+                ))
+            }
           </div>
         )
       })()}

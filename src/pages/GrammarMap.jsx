@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useMemo, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import HeroBanner from '../components/HeroBanner'
 import FilterBar from '../components/FilterBar'
 import TierSection from '../components/TierSection'
@@ -26,8 +26,32 @@ const LEGEND = [
 
 export default function GrammarMap() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [filter, setFilter] = useState('all')
   const [selected, setSelected] = useState(null)
+
+  // 關掉瀏覽器自動 scroll restoration，由我們自己控制
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
+  }, [])
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const scrollTo = params.get('scrollTo')
+    if (!scrollTo) {
+      window.scrollTo(0, 0)
+      return
+    }
+    // 先立即跳到頂部，避免 restoration 殘留位置干擾
+    window.scrollTo(0, 0)
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`ch-${scrollTo}`)
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 150)
+    return () => clearTimeout(timer)
+  }, [location.search])
 
   const handleCardClick = (chapter) => {
     if (String(chapter.id).startsWith('r')) {
@@ -75,7 +99,7 @@ export default function GrammarMap() {
             </div>
             <div className={styles.grid}>
               {REVIEWS.map((rv, i) => (
-                <div key={rv.id} className={styles.cardWrap} style={{ animationDelay: `${i * 55}ms` }}>
+                <div key={rv.id} id={`ch-${rv.id}`} className={styles.cardWrap} style={{ animationDelay: `${i * 55}ms` }}>
                   <ChapterCard chapter={rv} onClick={handleCardClick} />
                 </div>
               ))}

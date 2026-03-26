@@ -43,7 +43,9 @@ function QuestionCard({ q, index, total, accent, onAnswer }) {
 
   // 填空題處理
   const normalizeFill = (s) =>
-    s.toLowerCase().trim().replace(/\s*[/,]\s*/g, '/').replace(/\s+/g, ' ')
+    s.toLowerCase().trim()
+      .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+      .replace(/\s*[/,]\s*/g, '/').replace(/\s+/g, ' ')
 
   const fillMatches = (accepted, input) => {
     const a = normalizeFill(accepted)
@@ -236,7 +238,7 @@ function ResultScreen({ score, total, accent, chapterId, onRetry }) {
         <button className={styles.reviewBtn} onClick={() => navigate(String(chapterId).startsWith('r') ? '/' : `/ch/${chapterId}`)}>
           {String(chapterId).startsWith('r') ? '← 回到文法地圖' : '📖 回到學習頁'}
         </button>
-        <Link to="/" className={styles.mapBtn}>← 返回文法地圖</Link>
+        <Link to={`/?scrollTo=${chapterId}`} className={styles.mapBtn}>← 返回文法地圖</Link>
       </div>
     </div>
   )
@@ -314,7 +316,7 @@ export default function QuizPage() {
       <div className={styles.topBar} style={{ borderBottomColor: chapter.accent + '33' }}>
         <div className={styles.topInner}>
           <nav className={styles.breadcrumb}>
-            <Link to="/" className={styles.breadLink}>文法地圖</Link>
+            <Link to={`/?scrollTo=${id}`} className={styles.breadLink}>文法地圖</Link>
             <span className={styles.breadSep}>›</span>
             {isReview ? (
               <span className={styles.breadCurrent}>REVIEW {id.slice(1)} {quizData.title}</span>

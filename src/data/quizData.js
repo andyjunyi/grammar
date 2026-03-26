@@ -2219,7 +2219,7 @@ export const QUIZ_DATA = {
         stem: 'The movie was so sad that she _____ (cannot/help/cry) during the last scene.',
         stemZh: '那部電影太悲了，最後一幕時她<u><strong>忍不住哭了（couldn\'t help crying）</strong></u>。',
         hint: '「忍不住做某事」= cannot/couldn\'t help + V-ing',
-        acceptedAnswers: ["couldn't help crying", "could not help crying"],
+        acceptedAnswers: ["couldn't help crying", "could not help crying", "cannot help crying", "can not help crying"],
         quick_feedback: '✅ couldn\'t help crying！忍不住哭的標準用法！',
         analysis: {
           why_correct: 'cannot/couldn\'t help + V-ing = 忍不住做某事。這裡是過去式（看電影時），所以用 couldn\'t。',
